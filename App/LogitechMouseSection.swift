@@ -7,6 +7,7 @@ struct LogitechMouseSection: View {
     let settings: SettingsStore
     @State private var dpiIndex: Double = 0
     @State private var draggingDPI = false
+    @State private var trackingSpeed = 1.0
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -23,7 +24,10 @@ struct LogitechMouseSection: View {
             Divider()
             buttonsSection
         }
-        .onAppear { syncDPIIndex() }
+        .onAppear {
+            syncDPIIndex()
+            trackingSpeed = mouse.trackingSpeed
+        }
         .onChange(of: mouse.currentDPI) { syncDPIIndex() }
         .onChange(of: mouse.supportedDPIs) { syncDPIIndex() }
     }
@@ -54,21 +58,34 @@ struct LogitechMouseSection: View {
 
     private var pointerSection: some View {
         let dpis = mouse.supportedDPIs
-        return SettingSlider(
-            title: "Pointer speed",
-            valueLabel: dpiLabel,
-            value: $dpiIndex,
-            range: 0...Double(max(dpis.count - 1, 1)),
-            snap: { $0.rounded() },
-            onEditingChanged: { editing in
-                draggingDPI = editing
-                // Apply once on release instead of on every step of the drag.
-                if !editing, dpis.indices.contains(Int(dpiIndex)) {
-                    mouse.setDPI(dpis[Int(dpiIndex)])
+        return VStack(alignment: .leading, spacing: 8) {
+            SettingSlider(
+                title: "Pointer speed",
+                valueLabel: dpiLabel,
+                value: $dpiIndex,
+                range: 0...Double(max(dpis.count - 1, 1)),
+                snap: { $0.rounded() },
+                onEditingChanged: { editing in
+                    draggingDPI = editing
+                    // Apply once on release instead of on every step of the drag.
+                    if !editing, dpis.indices.contains(Int(dpiIndex)) {
+                        mouse.setDPI(dpis[Int(dpiIndex)])
+                    }
                 }
-            }
-        )
-        .disabled(dpis.count < 2)
+            )
+            .disabled(dpis.count < 2)
+            SettingSlider(
+                title: "Tracking speed",
+                valueLabel: trackingSpeed.formatted(.number.precision(.fractionLength(2))),
+                value: $trackingSpeed,
+                range: TrackingSpeed.range,
+                snap: TrackingSpeed.snap,
+                onEditingChanged: { editing in
+                    // Apply on release: changing the speed mid-drag would change how the drag moves.
+                    if !editing { mouse.setTrackingSpeed(trackingSpeed) }
+                }
+            )
+        }
     }
 
     private var buttonsSection: some View {

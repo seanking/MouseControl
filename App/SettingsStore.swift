@@ -43,6 +43,7 @@ final class SettingsStore {
         static let thumbWheelInverted = "thumbWheelInverted"
         static let dpi = "dpi"
         static let magicMouseTrackingSpeed = "magicMouseTrackingSpeed"
+        static let logitechTrackingSpeed = "logitechTrackingSpeed"
         static let backForwardEnabled = "backForwardEnabled"
         /// Legacy on/off flag, read once to migrate into `thumbButtonAction`.
         static let gestureMissionControl = "gestureMissionControl"
@@ -70,6 +71,10 @@ final class SettingsStore {
     /// System tracking speed to apply while a Magic Mouse is connected; nil leaves the system's alone.
     var magicMouseTrackingSpeed: Double? {
         didSet { defaults.set(magicMouseTrackingSpeed, forKey: Key.magicMouseTrackingSpeed) }
+    }
+    /// System tracking speed to apply while a Logitech mouse is connected; nil leaves the system's alone.
+    var logitechTrackingSpeed: Double? {
+        didSet { defaults.set(logitechTrackingSpeed, forKey: Key.logitechTrackingSpeed) }
     }
     var backForwardEnabled: Bool {
         didSet { defaults.set(backForwardEnabled, forKey: Key.backForwardEnabled) }
@@ -113,6 +118,7 @@ final class SettingsStore {
         thumbWheelInverted = defaults.bool(forKey: Key.thumbWheelInverted)
         dpi = defaults.object(forKey: Key.dpi) as? Int
         magicMouseTrackingSpeed = defaults.object(forKey: Key.magicMouseTrackingSpeed) as? Double
+        logitechTrackingSpeed = defaults.object(forKey: Key.logitechTrackingSpeed) as? Double
         backForwardEnabled = defaults.bool(forKey: Key.backForwardEnabled)
         if let action = defaults.string(forKey: Key.thumbButtonAction).flatMap(ThumbButtonAction.init(rawValue:)) {
             thumbButtonAction = action

@@ -31,6 +31,8 @@ final class LogitechMouse: MouseDevice {
 
     var isConnected: Bool { connection == .connected }
     var name: String { deviceName ?? "Logitech mouse" }
+    /// The chosen speed, or the system's current one until the user picks a speed.
+    var trackingSpeed: Double { settings.logitechTrackingSpeed ?? TrackingSpeed.current ?? 1 }
 
     @ObservationIgnored private let settings: SettingsStore
     @ObservationIgnored private let logger = Logger(subsystem: Log.subsystem, category: "logitech")
@@ -324,6 +326,7 @@ final class LogitechMouse: MouseDevice {
         await applyThumbwheel()
         await applyDPI()
         await applyGesture()
+        applyTrackingSpeed()
     }
 
     private func applyScroll() async {
@@ -370,6 +373,17 @@ final class LogitechMouse: MouseDevice {
             }
         } catch {
             logger.error("DPI failed: \(String(describing: error), privacy: .public)")
+        }
+    }
+
+    /// System-wide, so it also changes any other connected mouse. Leaves the system's speed alone
+    /// until the user picks one.
+    private func applyTrackingSpeed() {
+        guard isConnected, let speed = settings.logitechTrackingSpeed else { return }
+        if TrackingSpeed.apply(speed) {
+            logger.info("Tracking speed set to \(speed, privacy: .public)")
+        } else {
+            logger.error("HID event system rejected tracking speed \(speed, privacy: .public)")
         }
     }
 
@@ -439,6 +453,11 @@ final class LogitechMouse: MouseDevice {
     func setDPI(_ dpi: Int) {
         settings.dpi = dpi
         Task { await applyDPI() }
+    }
+
+    func setTrackingSpeed(_ speed: Double) {
+        settings.logitechTrackingSpeed = speed
+        applyTrackingSpeed()
     }
 
     func setBackForward(_ enabled: Bool) {
